@@ -1,0 +1,73 @@
+[
+  {
+    "id": "chicken-curry", "title": "Chicken Curry", "region": "North Indian", "minutes": 45, "servings": 4,
+    "description": "A slow-simmered, warmly spiced curry with a rich tomato and onion base.",
+    "image": "/images/curry.jpg", "source": "Starter recipe",
+    "ingredients": [
+      {"name": "Boneless chicken", "amount": 500, "unit": "g"}, {"name": "Onion", "amount": 2, "unit": "whole"},
+      {"name": "Tomato", "amount": 2, "unit": "whole"}, {"name": "Ginger-garlic paste", "amount": 2, "unit": "tbsp"},
+      {"name": "Turmeric", "amount": 0.5, "unit": "tsp"}, {"name": "Cumin", "amount": 1, "unit": "tsp"},
+      {"name": "Chilli powder", "amount": 1, "unit": "tsp"}, {"name": "Oil", "amount": 2, "unit": "tbsp"},
+      {"name": "Water", "amount": 250, "unit": "ml"}, {"name": "Salt", "amount": null, "unit": "to taste"}
+    ],
+    "steps": [
+      {"text": "Chop the onions and tomatoes. Pat the chicken dry and cut into even pieces."},
+      {"text": "Heat the oil in a pan over medium heat. Cook the onions until golden, stirring regularly."},
+      {"text": "Add ginger-garlic paste, cumin, turmeric and chilli powder. Stir briefly, then add the tomatoes and cook until softened."},
+      {"text": "Add the chicken and stir to coat. Pour in the water and bring to a gentle simmer."},
+      {"text": "Simmer until the chicken reaches 74°C / 165°F in the thickest pieces. Check with a food thermometer, then adjust salt to taste."}
+    ]
+  },
+  {
+    "id": "biryani", "title": "Chicken Biryani", "region": "Hyderabadi", "minutes": 75, "servings": 4,
+    "description": "Fragrant basmati layered with spiced chicken, herbs and golden onions.",
+    "image": "/images/biryani.jpg", "source": "Starter recipe",
+    "ingredients": [
+      {"name": "Boneless chicken", "amount": 500, "unit": "g"}, {"name": "Basmati rice", "amount": 300, "unit": "g"},
+      {"name": "Yogurt", "amount": 150, "unit": "g"}, {"name": "Onion", "amount": 2, "unit": "whole"},
+      {"name": "Biryani spice blend", "amount": 2, "unit": "tsp"}, {"name": "Oil", "amount": 3, "unit": "tbsp"},
+      {"name": "Mint", "amount": 2, "unit": "tbsp"}, {"name": "Salt", "amount": null, "unit": "to taste"}
+    ],
+    "steps": [
+      {"text": "Rinse the rice. Mix the chicken with yogurt, spice blend and salt."},
+      {"text": "Slice and cook the onions in oil until golden. Set some aside."},
+      {"text": "Cook the chicken mixture until it reaches 74°C / 165°F in the thickest pieces."},
+      {"text": "Cook the rice according to its package directions. Layer with the chicken, mint and reserved onions."},
+      {"text": "Cover briefly over low heat to bring the flavors together, then serve hot."}
+    ]
+  },
+  {
+    "id": "paneer-tikka", "title": "Paneer Tikka", "region": "Punjabi", "minutes": 35, "servings": 4,
+    "description": "Golden paneer and peppers with a tangy, smoky spice coating.",
+    "image": "/images/indian.jpg", "source": "Starter recipe",
+    "ingredients": [
+      {"name": "Paneer", "amount": 400, "unit": "g"}, {"name": "Bell pepper", "amount": 2, "unit": "whole"},
+      {"name": "Yogurt", "amount": 120, "unit": "g"}, {"name": "Garam masala", "amount": 1, "unit": "tsp"},
+      {"name": "Turmeric", "amount": 0.5, "unit": "tsp"}, {"name": "Oil", "amount": 2, "unit": "tbsp"},
+      {"name": "Salt", "amount": null, "unit": "to taste"}
+    ],
+    "steps": [
+      {"text": "Cut the paneer and peppers into bite-sized pieces."},
+      {"text": "Mix yogurt, garam masala, turmeric, oil and salt. Coat the paneer and peppers."},
+      {"text": "Arrange on a lined baking tray. Roast at 220°C / 425°F until golden, turning once."},
+      {"text": "Serve warm with your preferred chutney."}
+    ]
+  },
+  {
+    "id": "samosa", "title": "Aloo Samosa", "region": "North Indian", "minutes": 60, "servings": 4,
+    "description": "Crisp pastry pockets filled with spiced potato and peas.",
+    "image": "/images/samosa.jpg", "source": "Starter recipe",
+    "ingredients": [
+      {"name": "Potato", "amount": 400, "unit": "g"}, {"name": "Peas", "amount": 100, "unit": "g"},
+      {"name": "Cumin", "amount": 1, "unit": "tsp"}, {"name": "Garam masala", "amount": 0.5, "unit": "tsp"},
+      {"name": "Samosa pastry sheets", "amount": 8, "unit": "whole"}, {"name": "Oil", "amount": 2, "unit": "tbsp"},
+      {"name": "Salt", "amount": null, "unit": "to taste"}
+    ],
+    "steps": [
+      {"text": "Boil the potatoes until tender, then peel and roughly mash."},
+      {"text": "Warm oil in a pan, add cumin, then stir in potatoes, peas, garam masala and salt."},
+      {"text": "Cool the filling. Fold it into the pastry sheets and seal the edges according to the package instructions."},
+      {"text": "Brush with oil and bake at 200°C / 400°F until the pastry is crisp and golden."}
+    ]
+  }
+]
