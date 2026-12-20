@@ -2,82 +2,211 @@
 
 **Preserve the recipe. Pass on the instinct.**
 
-Andaaz Se turns family cooking videos and audio recordings into editable, serving-sized recipes and step-by-step cooking guidance. It combines a React and TypeScript frontend with a FastAPI backend, Strands recipe agents, local speech transcription, and Groq-powered ingredient and cooking checks.
+Andaaz Se is an English-language cooking studio for turning family cooking videos and audio recordings into editable, serving-sized recipes. It helps a cook follow one step at a time, use ingredient quantities adapted to the requested servings, and ask for a quick check while cooking.
 
-## Features
+## Project overview
 
-- Import cooking videos or audio recordings. The backend transcribes them with faster-whisper and saves the media, transcript, and generated recipe in the recipe library.
-- Build an editable recipe for a chosen serving count, with estimated ingredient quantities, taste changes, and cooking steps.
-- Cook one step at a time with step-specific timer suggestions, voice commands, read aloud, and optional photo or audio progress checks.
-- Scan ingredient photos for supported produce, spices, and pantry ingredients. Powder results include a short visual clue, including coffee and tea alternatives when relevant.
-- Save recipes as PDF and store recipe data locally or in DynamoDB, with media optionally stored in S3.
+The workspace has four main areas:
+
+- **Overview:** project introduction, featured recipe, and recent saved recipes.
+- **Recipe library:** search, open, edit, scale, and print saved recipes.
+- **Cook along:** one active recipe session with guided steps, timers, read aloud, voice commands, and step checks.
+- **Ingredient scanner:** upload or capture one ingredient photo and see likely supported matches.
+
+The site is responsive and the interface is English-only. Transcripts can retain the language spoken in the source recording.
+
+## Implemented features
+
+### Recipe import
+
+- Import a cooking video (MP4, WebM, MOV; up to 200 MB) or an audio recording (WAV, MP3, M4A, WebM, OGG, FLAC; up to 25 MB).
+- Enter the recipe name, desired serving count, and optional taste changes.
+- Local faster-whisper transcribes both upload types by default. Its model downloads on first use.
+- Video imports also sample a small number of screenshots with OpenCV. Recipe agents receive the transcript and sampled images as context.
+- Audio imports use spoken evidence only.
+- Strands agents organize the evidence, extract a recipe, estimate quantities for the requested servings, and generate cooking steps.
+- The original media, transcript, and generated recipe are saved to the recipe library.
+
+### Recipe and cooking workflow
+
+- Edit recipe title, serving count, duration, ingredients, and steps.
+- Adjust serving quantities in the recipe view. Imported video recipes can ask Gemini through Strands to recalculate the full ingredient list.
+- Save a recipe as a PDF using the browser print dialog.
+- Start a Cook along session from a recipe. The active session is kept in browser storage and displays one step at a time.
+- Step timers are requested from a Strands timer-planning agent. It considers the dish, ingredients, servings, and step text, then returns a suggested duration and a cue to check. Timers are reminders, not proof of doneness. Some steps do not need a timer.
+- Read steps aloud using the browser speech synthesis API. Browser speech recognition supports commands such as “next step”, “repeat”, “pause”, and “resume”. Turning voice commands on also reads the current step.
+- Check a step with Groq by selecting the reported flame setting and optionally adding a text note, cooking photo, or uploaded audio note. Audio notes are transcribed locally. The response is intended to be brief and give a flame verdict, next action, and cue.
+
+### Ingredient scanner
+
+- Captures or uploads a single image and sends it to Groq vision.
+- Returns up to three relative visual matches from a supported ingredient list covering fruits, vegetables, spices, and pantry items.
+- Powder results can include a short clue about visible color and texture. Coffee and tea powder may be shown as close alternatives when their appearance overlaps.
+- The scanner is not a custom-trained classifier. Results are visual matches, not guaranteed identification. Salt, sugar, oils, mixtures, and visually similar powders may be ambiguous.
+
+## Architecture
+
+```text
+React + TypeScript (Vite)
+          |
+          | /api proxy
+          v
+FastAPI backend
+  |-- Strands + Gemini: video/audio understanding, recipe extraction, scaling, timers
+  |-- Strands + Groq: cooking step checks
+  |-- Groq vision API: ingredient scanner
+  |-- faster-whisper: local video/audio transcription
+  |-- OpenCV: video frame sampling and image preparation
+  |-- SQLite or DynamoDB: recipe, job, and clarification records
+  `-- Local media files, optionally mirrored to Amazon S3
+```
+
+### Multi-agent mode
+
+Andaaz Se uses a **specialized multi-agent workflow built with AWS Strands Agents**. The FastAPI backend sequences the relevant agent calls for each task: video or audio understanding feeds recipe extraction, and separate calls plan cooking timers or check a live step. The agents share recipe evidence through backend requests; this is not one autonomous agent swarm or a separately implemented orchestrator agent.
+
+The configured Strands provider is selected with `STRANDS_PROVIDER` (`google` or `groq`). The default sample configuration is Gemini. Step checks use a Strands agent configured with Groq. Ingredient recognition calls Groq vision directly; the scanner is not a Strands agent.
+
+### Strands agent responsibilities
+
+| Agent | Work |
+| --- | --- |
+| Video understanding | Summarizes timestamped narration and sampled screenshots, keeping uncertainty visible. |
+| Audio understanding | Organizes a spoken recipe transcript without claiming visual evidence. |
+| Recipe extraction | Builds the editable recipe, target serving quantities, and ordered steps. |
+| Step timer planner | Suggests per-step timer durations and check cues. |
+| Cooking step checker | Compares the current written step with the cook’s report and optional photo. |
+
+## Video reference limits
+
+The app keeps the uploaded video available for playback and can show sampled reference screenshots. It does **not** continuously track the cook or reliably seek to the exact video moment for every generated step. Per-step timestamp jump controls were removed because the alignment was unreliable. A photo in Cook along is checked against the current written step; it is not a guaranteed visual comparison with the original video.
+
+## Technology
+
+- Frontend: React 18, TypeScript, Vite, Lucide icons
+- API: Python, FastAPI, Uvicorn
+- Agents: AWS Strands Agents SDK with Gemini or Groq provider configuration
+- Transcription: faster-whisper locally; optional Amazon Transcribe for video uploads
+- Vision and image preparation: Groq vision API, OpenCV, NumPy
+- Persistence: SQLite locally or DynamoDB when configured
+- Media: local files and optional Amazon S3
+- Browser features: Web Speech API for read aloud/commands; browser print for PDF
 
 ## Run locally
 
-Use Node.js 20 or newer and Python 3.10 or newer.
+Requirements: Node.js 20+ and Python 3.10+.
 
-From the project root, install the frontend and backend dependencies.
+### 1. Install frontend dependencies
 
-~~~powershell
+From the project root:
+
+```powershell
 cd frontend
 npm install
-cd ../backend
+```
+
+### 2. Install backend dependencies
+
+```powershell
+cd ..\backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-~~~
+Copy-Item .env.example .env
+```
 
-Start the API from the backend directory.
+Edit `backend/.env` and provide the model keys needed for the features you want. Never commit `.env` or put provider keys in frontend files.
 
-~~~powershell
+### 3. Start the backend
+
+From `backend`:
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8002
-~~~
+```
 
-In a second terminal, start the workspace from the frontend directory.
+### 4. Start the frontend
 
-~~~powershell
+In a second terminal:
+
+```powershell
+cd frontend
 npm run dev
-~~~
+```
 
-Open [the cooking studio](http://localhost:4178). The frontend proxies API requests to port 8002. Local recipes and uploaded media are stored in \`backend/data\`. Four editable starter recipes are added on first launch.
+Open [http://localhost:4178](http://localhost:4178). Vite proxies `/api` requests to `http://127.0.0.1:8002`. Keep both processes running. If the backend cannot reach a configured DynamoDB table during startup, check AWS credentials, network access, region, and table permissions.
 
-## What works
+## Configuration
 
-- Browse and edit recipes, record creator clarifications, and scale ingredient estimates for a selected serving count.
-- Resume a step-by-step cooking session in the same browser.
-- Capture or upload a single ingredient image and see the classifier’s closest matches. The supported labels are shown in the scanner.
-- Import a cooking video or audio recording, transcribe it locally with faster-whisper, and create an editable recipe scaled to the requested servings and taste changes. Video imports also sample reference screenshots with OpenCV; audio imports use spoken evidence only.
-- Review the transcript, scaled main-ingredient weight, and other quantities in the saved recipe. Cook through dynamically generated one-step cards; use Groq to check a text or audio report and optional cooking photo against the current step.
-- DynamoDB and S3 can replace local persistence. Cooking sessions show recipe instructions without checking users' live cooking images.
+Copy `backend/.env.example` to `backend/.env` and set only the values needed for your setup.
 
-Starter recipes have no source-video frames. Ingredient scaling is an estimate and should be adjusted to taste. Cooking time does not scale proportionally.
+| Variable | Purpose |
+| --- | --- |
+| `STRANDS_PROVIDER` | Recipe agent provider: `google` or `groq`. Defaults to `google`. |
+| `STRANDS_MODEL_ID` | Optional model override for the selected Strands provider. |
+| `GEMINI_API_KEY` | Enables recipe understanding, extraction, scaling, and timer planning when Google is selected. |
+| `GEMINI_MODEL_ID` | Gemini model fallback when `STRANDS_MODEL_ID` is empty. |
+| `GROQ_API_KEY` | Enables ingredient recognition and cooking step checks; also required if Groq is selected as the Strands provider. |
+| `GROQ_MODEL_ID` | Groq model used for vision and Groq-backed agent calls. |
+| `TRANSCRIBE_PROVIDER` | `local` uses faster-whisper. `aws` selects Amazon Transcribe for video imports. Audio imports and audio notes use local faster-whisper. |
+| `WHISPER_MODEL` | faster-whisper model name; default is `base`. |
+| `WHISPER_DEVICE` | Inference device; default is `cpu`. |
+| `WHISPER_COMPUTE_TYPE` | faster-whisper compute type; default is `int8` on CPU. |
+| `WHISPER_LANGUAGE` | Optional language hint. Empty means automatic detection. |
+| `AWS_REGION` | AWS region for DynamoDB, S3, and optional Transcribe. |
+| `ANDAAZ_DYNAMODB_TABLE` | Optional DynamoDB table name. The table must have a string partition key named `pk`. If empty, the app uses SQLite. |
+| `ANDAAZ_S3_BUCKET` | Optional S3 bucket for uploaded media and sampled frames. |
+| `ANDAAZ_S3_EXPECTED_BUCKET_OWNER` | Optional AWS account ID check for S3 requests. |
 
-## AWS integration
+AWS access uses the standard boto3 credential provider chain. DynamoDB/S3 features require suitable IAM permissions and network access. SQLite records are not automatically copied into DynamoDB. Media is saved under `backend/data/media`; when S3 is configured, the backend also uploads it there.
 
-Copy \`backend/.env.example\` to \`backend/.env\` and set the values for the services you use. The app uses the standard AWS credential provider chain. No credential file is required for local recipe browsing or ingredient classification.
+## API routes
 
-- Strands runs the recipe agents on Gemini using \`GEMINI_API_KEY\` and \`GEMINI_MODEL_ID\`.
-- \`GROQ_API_KEY\` enables ingredient photo recognition using Groq vision. Keep both provider keys in \`backend/.env\` and out of source code.
-- \`ANDAAZ_S3_BUCKET\` enables S3 storage for uploaded videos and reference frames.
-- \`ANDAAZ_S3_EXPECTED_BUCKET_OWNER\` optionally pins S3 requests to the expected AWS account ID.
-- \`TRANSCRIBE_LANGUAGE\` selects the transcription language, defaulting to \`en-US\`.
-- \`TRANSCRIBE_PROVIDER=local\` uses faster-whisper on the backend CPU. Set it to \`aws\` to use Amazon Transcribe for videos stored in S3.
-- \`WHISPER_MODEL\`, \`WHISPER_DEVICE\`, \`WHISPER_COMPUTE_TYPE\`, and \`WHISPER_LANGUAGE\` configure local transcription. The defaults use the \`base\` model on CPU with automatic language detection. The model downloads on first use.
-- \`ANDAAZ_DYNAMODB_TABLE\` selects a DynamoDB table with a string partition key named \`pk\`. This workspace is configured for \`andaaz-se-recipes\` in \`ap-southeast-2\`, using on-demand billing. The table has been created for this project. When the setting is omitted, the app uses SQLite.
-- DynamoDB access uses the standard AWS credential provider chain and needs permission to read and write items in the configured table. Existing local SQLite records are not copied to DynamoDB automatically.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/status` | Reports configured storage, agents, scanner, and transcription status. |
+| `GET` | `/api/recipes` | Lists saved recipes. |
+| `GET` | `/api/recipes/{recipe_id}` | Gets one saved recipe. |
+| `PUT` | `/api/recipes/{recipe_id}` | Saves recipe edits. |
+| `POST` | `/api/recipes/{recipe_id}/clarifications` | Adds a creator clarification. |
+| `POST` | `/api/recipes/{recipe_id}/scale` | Recalculates an imported video recipe for a serving count. |
+| `POST` | `/api/recipes/{recipe_id}/timings` | Generates and saves step timer suggestions when needed. |
+| `POST` | `/api/recipes/import` | Queues a video upload and recipe extraction job. |
+| `POST` | `/api/recipes/import-audio` | Queues an audio upload and recipe extraction job. |
+| `GET` | `/api/jobs/{job_id}` | Checks import job progress. |
+| `POST` | `/api/ask` | Sends a text question about a recipe step to Groq. |
+| `POST` | `/api/check-step` | Checks flame/report plus optional cooking photo or audio note. |
+| `POST` | `/api/ingredients/identify` | Identifies likely supported ingredients in an image. |
+| `GET` | `/api/media/{key}` | Serves saved media. |
 
-Agent calls and transcription use AWS services and can incur charges. Video import runs as a background task in the API process. A process restart can interrupt an import, so re-import interrupted jobs.
+## Source layout
 
-The agent layer uses [Strands agents as tools](https://strandsagents.com/docs/user-guide/sdk/multi-agent/agents-as-tools/) with Gemini. The ingredient scanner uses the [Groq API](https://console.groq.com/docs/vision).
+```text
+frontend/src/main.tsx       Main pages and UI flows
+frontend/src/styles.css     Responsive styling and print layout
+frontend/vite.config.ts     Dev server and API proxy
+backend/main.py             FastAPI routes and request handling
+backend/agents.py           Strands agents, recipe extraction, timers, step checks
+backend/video.py            Transcription, frame sampling, video/audio import jobs
+backend/ingredient_model.py Groq vision ingredient recognition
+backend/storage.py          SQLite/DynamoDB and local/S3 media storage
+backend/starter_recipes.json Initial recipe records
+```
 
-## Ingredient scanner
+## Development checks
 
-Ingredient recognition sends the submitted image to Groq vision and constrains the result to supported fruit, vegetable, spice, and pantry labels. It reports visible form and texture, including powdered ingredients and coffee-versus-tea alternatives when they look similar. If the image is unclear, mixed, or salt, sugar, and clear oil cannot be distinguished reliably, the scanner can return no match. Recognition needs a valid `GROQ_API_KEY` in `backend/.env` and an internet connection. Do not put the key in frontend code or commit it.
-
-## Checks
-
-~~~powershell
+```powershell
 cd frontend
 npm run build
-cd ../backend
-.\.venv\Scripts\python.exe -m unittest discover -s tests
-~~~
+cd ..\backend
+.\.venv\Scripts\python.exe -m py_compile agents.py main.py video.py ingredient_model.py
+```
+
+## Current limits
+
+- Recipe quantities can be estimated when the source gives no measurements; review them and adjust to taste.
+- Timer durations are suggestions for checking progress, not guarantees that food is ready.
+- Sampled video frames do not provide continuous visual tracking or reliable exact step-to-timestamp navigation.
+- Image recognition and cooking checks depend on their configured model providers and internet access.
+- Browser speech recognition availability and voice quality depend on the browser and installed system voices.
+- Video/audio import uses a background task in the API process. Restarting the backend can interrupt an import.
+- Provider usage and AWS resources may incur charges. Amazon Transcribe is optional; local faster-whisper is the default.
