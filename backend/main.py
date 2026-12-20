@@ -84,8 +84,8 @@ def status():
             "agent_provider": agents.PROVIDER,
             "ingredient_model_ready": bool(os.getenv("GROQ_API_KEY", "").strip()),
             "ingredient_model": INGREDIENT_MODEL_ID, "supported_ingredients": SUPPORTED_LABELS,
-            "transcription_provider": os.getenv("TRANSCRIBE_PROVIDER", "local").strip().lower(),
-            "transcription_enabled": os.getenv("TRANSCRIBE_PROVIDER", "local").strip().lower() == "local" or bool(BUCKET)}
+            "transcription_provider": os.getenv("TRANSCRIBE_PROVIDER", "aws").strip().lower(),
+            "transcription_enabled": os.getenv("TRANSCRIBE_PROVIDER", "aws").strip().lower() == "aws" and bool(BUCKET)}
 
 
 @app.get("/api/recipes")
@@ -185,9 +185,11 @@ async def import_video(background: BackgroundTasks, video: UploadFile = File(...
         raise HTTPException(422, "Enter a recipe name.")
     if not 1 <= target_servings <= 40:
         raise HTTPException(422, "Choose between 1 and 40 servings.")
-    transcription_provider = os.getenv("TRANSCRIBE_PROVIDER", "local").strip().lower()
-    if transcription_provider == "aws" and not BUCKET:
-        raise HTTPException(400, "Amazon Transcribe requires an S3 bucket. Switch to local faster-whisper or configure S3.")
+    transcription_provider = os.getenv("TRANSCRIBE_PROVIDER", "aws").strip().lower()
+    if transcription_provider != "aws":
+        raise HTTPException(400, "TRANSCRIBE_PROVIDER must be aws.")
+    if not BUCKET or not store.s3:
+        raise HTTPException(400, "Amazon Transcribe requires an S3 bucket. Configure ANDAAZ_S3_BUCKET and AWS credentials to use Amazon Transcribe.")
     extension = Path(video.filename or "").suffix.lower().lstrip(".")
     if extension not in {"mp4", "webm", "mov"}:
         raise HTTPException(400, "Choose an MP4, WebM or MOV video.")
@@ -196,7 +198,10 @@ async def import_video(background: BackgroundTasks, video: UploadFile = File(...
         raise HTTPException(413, "Choose a non-empty video smaller than 200 MB.")
     job_id = uuid.uuid4().hex
     key = f"{job_id}/source.{extension}"
-    store.save_media(key, content, video.content_type or "application/octet-stream")
+    try:
+        store.save_media(key, content, video.content_type or "application/octet-stream")
+    except Exception as exc:
+        raise HTTPException(502, "Could not upload the video to the configured S3 bucket.") from exc
     path = Path(__file__).parent / "data" / "media" / key
     job = {"id": job_id, "status": "queued", "progress": "Video saved. Preparing transcription."}
     store.put("job#" + job_id, job)
@@ -214,6 +219,8 @@ async def import_audio(background: BackgroundTasks, audio: UploadFile = File(...
         raise HTTPException(422, "Enter a recipe name.")
     if not 1 <= target_servings <= 40:
         raise HTTPException(422, "Choose between 1 and 40 servings.")
+    if os.getenv("TRANSCRIBE_PROVIDER", "aws").strip().lower() != "aws" or not BUCKET or not store.s3:
+        raise HTTPException(400, "Audio imports require TRANSCRIBE_PROVIDER=aws and a configured ANDAAZ_S3_BUCKET.")
     extension = Path(audio.filename or "").suffix.lower().lstrip(".")
     if extension not in {"wav", "mp3", "m4a", "webm", "ogg", "flac"}:
         raise HTTPException(400, "Choose a WAV, MP3, M4A, WebM, OGG, or FLAC audio file.")
@@ -222,7 +229,10 @@ async def import_audio(background: BackgroundTasks, audio: UploadFile = File(...
         raise HTTPException(413, "Choose a non-empty audio recording smaller than 25 MB.")
     job_id = uuid.uuid4().hex
     key = f"{job_id}/source.{extension}"
-    store.save_media(key, content, audio.content_type or "application/octet-stream")
+    try:
+        store.save_media(key, content, audio.content_type or "application/octet-stream")
+    except Exception as exc:
+        raise HTTPException(502, "Could not upload the audio to the configured S3 bucket.") from exc
     path = Path(__file__).parent / "data" / "media" / key
     job = {"id": job_id, "status": "queued", "progress": "Audio saved. Preparing transcription."}
     store.put("job#" + job_id, job)
@@ -276,7 +286,7 @@ async def check_step(recipe_id: str = Form(...), step: int = Form(...), servings
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         except Exception as exc:
-            raise HTTPException(502, "The audio note could not be transcribed locally.") from exc
+            raise HTTPException(502, "The audio note could not be transcribed by Amazon Transcribe.") from exc
     photo_bytes = None
     if photo:
         decoded = await image_bytes(photo)
