@@ -1,4 +1,5 @@
 **Demo video note:** We accidentally submitted the unrefined 4:30 video: [original submission](https://www.youtube.com/watch?v=HEU3cD1WYr8&feature=youtu.be). Please consider our edited version, which is within the three-minute limit: [shortened demo](https://youtu.be/cgP0XxIVh-8).
+We put a lot of thought and effort into every step of building Andaaz Se, always asking whether it was working well and whether we should proceed. We accidentally uploaded an unrefined 4:30 recording first. We humbly ask you to consider this edited demo as our intended submission. Thank you for your time and consideration
 
 # Andaaz Se
 
