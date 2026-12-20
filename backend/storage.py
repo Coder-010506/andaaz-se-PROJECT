@@ -12,7 +12,7 @@ DATA.mkdir(exist_ok=True)
 TABLE = os.getenv("ANDAAZ_DYNAMODB_TABLE", "")
 BUCKET = os.getenv("ANDAAZ_S3_BUCKET", "")
 EXPECTED_BUCKET_OWNER = os.getenv("ANDAAZ_S3_EXPECTED_BUCKET_OWNER", "")
-REGION = os.getenv("AWS_REGION", "us-west-2")
+REGION = os.getenv("AWS_REGION", "ap-south-1")
 
 
 class Store:

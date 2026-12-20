@@ -566,7 +566,7 @@ function ImportModal({ close, completed }: { close: () => void; completed: (id: 
   return <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && !busy) close() }}>
     <div className="modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
       <div className="panel-heading"><h2 id="import-title">Import a recipe</h2><button className="icon-button" onClick={close} aria-label="Close"><X size={20} /></button></div>
-      <p className="muted">Import a cooking video or an audio recording. faster-whisper transcribes it locally, then Gemini builds a recipe for your serving count and taste preferences.</p>
+      <p className="muted">Import a cooking video or an audio recording. Amazon Transcribe processes your uploaded media from S3, then Gemini builds a recipe for your serving count and taste preferences.</p>
       <form className="modal-form" onSubmit={submit}>
         <label>Recipe name<input required value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Family chicken curry" /></label>
         <label>People to serve<input type="number" min="1" max="40" required value={targetServings} onChange={e => setTargetServings(Number(e.target.value))} /></label>
@@ -578,7 +578,7 @@ function ImportModal({ close, completed }: { close: () => void; completed: (id: 
           setFile(selected); setMessage('')
         }} /></label>
         <label>Taste changes <span className="muted">(optional)</span><textarea value={tastePreferences} onChange={e => setTastePreferences(e.target.value)} placeholder="Less spicy, use less oil, keep the original flavor…" /></label>
-        <p className="muted">faster-whisper transcribes the {sourceType} locally (the model downloads on first use). Your {sourceType} and generated recipe are saved in the recipe library.</p>
+        <p className="muted">Amazon Transcribe processes the uploaded {sourceType} from S3. Your {sourceType} and generated recipe are saved in the recipe library.</p>
         {job && <div className="notice" role="status"><LoaderCircle className="spin" size={17} />{job.progress || ({ queued: `Upload received. Preparing the ${sourceType}…`, transcribing: `Transcribing the uploaded ${sourceType}…`, capturing_frames: 'Capturing screenshots for recipe analysis…', summarizing: 'The recipe agent is summarizing the transcript and screenshots…', building_recipe: 'Strands is preparing your serving-sized recipe…' } as Record<string, string>)[job.status] || 'Processing the recipe…'}</div>}
         {message && <div className="notice error">{message}</div>}
         <button className="button primary" disabled={busy || !file}>{busy ? <><LoaderCircle className="spin" size={17} /> Processing…</> : <>{sourceType === 'video' ? <FileVideo size={17} /> : <FileAudio size={17} />} Import recipe</>}</button>
