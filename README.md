@@ -218,6 +218,4 @@ cd ..\backend
 .\.venv\Scripts\python.exe -m py_compile agents.py main.py video.py ingredient_model.py
 ```
 
-```
-
-```
+**Model provider note:** We originally planned to use Amazon Bedrock for the project’s AI models, but Bedrock access was unavailable in our account. We therefore built the Strands agent workflow using Gemini and Groq as the model providers.
