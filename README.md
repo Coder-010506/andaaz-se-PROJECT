@@ -57,7 +57,7 @@ FastAPI backend
   |-- Groq vision API: ingredient scanner
   |-- faster-whisper: local video/audio transcription
   |-- OpenCV: video frame sampling and image preparation
-  |-- SQLite or DynamoDB: recipe, job, and clarification records
+  |-- DynamoDB: recipe, job, and clarification records
   `-- Local media files, optionally mirrored to Amazon S3
 ```
 
