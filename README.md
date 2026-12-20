@@ -200,13 +200,3 @@ npm run build
 cd ..\backend
 .\.venv\Scripts\python.exe -m py_compile agents.py main.py video.py ingredient_model.py
 ```
-
-## Current limits
-
-- Recipe quantities can be estimated when the source gives no measurements; review them and adjust to taste.
-- Timer durations are suggestions for checking progress, not guarantees that food is ready.
-- Sampled video frames do not provide continuous visual tracking or reliable exact step-to-timestamp navigation.
-- Image recognition and cooking checks depend on their configured model providers and internet access.
-- Browser speech recognition availability and voice quality depend on the browser and installed system voices.
-- Video/audio import uses a background task in the API process. Restarting the backend can interrupt an import.
-- Provider usage and AWS resources may incur charges. Amazon Transcribe is optional; local faster-whisper is the default.
