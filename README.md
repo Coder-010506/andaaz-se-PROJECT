@@ -1,5 +1,4 @@
-```
-```
+**Demo video note:** We accidentally submitted the unrefined 4:30 video: [original submission](https://www.youtube.com/watch?v=HEU3cD1WYr8&feature=youtu.be). Please consider our edited version, which is within the three-minute limit: [shortened demo](https://youtu.be/cgP0XxIVh-8).
 
 # Andaaz Se
 
